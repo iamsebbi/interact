@@ -1,4 +1,5 @@
 import { approveRejectMeta } from "./items/approve-reject/meta";
+import { botAvatarMeta } from "./items/bot-avatar/meta";
 import { codeInputMeta } from "./items/code-input/meta";
 import { deleteButtonMeta } from "./items/delete-button/meta";
 import { distortionWavesMeta } from "./items/distortion-waves/meta";
@@ -40,6 +41,7 @@ export const CATALOG_META: readonly ComponentMeta<Record<string, unknown>>[] = [
   codeInputMeta,
   voiceAssistantCardMeta,
   distortionWavesMeta,
+  botAvatarMeta,
 ] as unknown as readonly ComponentMeta<Record<string, unknown>>[];
 
 export const REGISTRY_BASE_URL =

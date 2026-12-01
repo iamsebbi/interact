@@ -269,6 +269,16 @@ export const COMPONENT_CLIENT_REGISTRY: Record<
     },
     COMPONENT_GENERATORS["distortion-waves"],
   ),
+  "bot-avatar": buildClientEntry(
+    () => import("./items/bot-avatar/demo"),
+    () => import("./items/bot-avatar/inspector"),
+    {
+      preview: "BotAvatarPreview",
+      demo: "BotAvatarDemo",
+      inspector: "BotAvatarInspector",
+    },
+    COMPONENT_GENERATORS["bot-avatar"],
+  ),
 };
 
 const preloadedSlugs = new Set<string>();

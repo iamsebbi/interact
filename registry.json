@@ -443,6 +443,20 @@
           "target": "components/ui/distortion-waves.tsx"
         }
       ]
+    },
+    {
+      "name": "bot-avatar",
+      "type": "registry:ui",
+      "title": "Bot Avatar",
+      "description": "Interactive 2.5D SVG avatar with 3D gaze tracking, organic blinking, 7 body shapes, and 10 expressions",
+      "dependencies": ["react", "motion"],
+      "files": [
+        {
+          "path": "src/registry/items/bot-avatar/bot-avatar.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/bot-avatar.tsx"
+        }
+      ]
     }
   ]
 }

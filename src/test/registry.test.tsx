@@ -11,6 +11,7 @@ import { describe, expect, test, vi } from "vitest";
 import { CATALOG_META } from "@/registry";
 import { getComponentGenerators } from "@/registry/generators";
 import { ApproveReject } from "@/registry/items/approve-reject/approve-reject";
+import { BotAvatar } from "@/registry/items/bot-avatar/bot-avatar";
 import { CodeInput } from "@/registry/items/code-input/code-input";
 import { DeleteButton } from "@/registry/items/delete-button/delete-button";
 import { DownloadButton } from "@/registry/items/download-button/download-button";
@@ -628,5 +629,117 @@ describe("stateful registry components", () => {
       schedContainer.querySelector('[data-slot="code-input"]'),
     ).toHaveAttribute("data-status", "entry");
     unmountSched();
+  });
+
+  test("BotAvatar handles pokes, resets reactions on expression change, and preserves SVG on shape switch", async () => {
+    const user = userEvent.setup();
+    const onTap = vi.fn();
+
+    const { container, rerender } = render(
+      <BotAvatar
+        shape="squircle"
+        expression="idle"
+        onTap={onTap}
+        enableVibration={false}
+      />,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Interactive bot avatar",
+    });
+    const root = container.querySelector('[data-slot="bot-avatar"]');
+    const initialSvg = container.querySelector("svg");
+    expect(root).toHaveAttribute("data-shape", "squircle");
+    expect(root).toHaveAttribute("data-expression", "idle");
+
+    await user.click(button);
+    expect(onTap).toHaveBeenCalledTimes(1);
+
+    // 4 rapid pokes trigger temporary annoyed ("angry") reaction.
+    await user.click(button);
+    await user.click(button);
+    await user.click(button);
+    expect(onTap).toHaveBeenCalledTimes(4);
+    expect(root).toHaveAttribute("data-expression", "angry");
+
+    // Switching controlled expression clears active reaction immediately.
+    rerender(
+      <BotAvatar
+        shape="cloud"
+        expression="happy"
+        onTap={onTap}
+        enableVibration={false}
+      />,
+    );
+    expect(root).toHaveAttribute("data-shape", "cloud");
+    expect(root).toHaveAttribute("data-expression", "happy");
+    // Switching shape updates the silhouette in place without remounting the SVG tree.
+    expect(container.querySelector("svg")).toBe(initialSvg);
+
+    // Non-interactive mode renders without a button wrapper.
+    rerender(
+      <BotAvatar
+        shape="circle"
+        expression="idle"
+        interactive={false}
+        ariaLabel="Static bot"
+      />,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Static bot" })).toBeInTheDocument();
+
+    // Directional pokes (top, bottom, left, right) execute cleanly with pointer coords.
+    const onDirectionalTap = vi.fn();
+    const { container: dirContainer, rerender: rerenderDir } = render(
+      <BotAvatar
+        shape="circle"
+        expression="idle"
+        size={200}
+        onTap={onDirectionalTap}
+        enableVibration={false}
+      />,
+    );
+    const dirButton = screen.getByRole("button", {
+      name: "Interactive bot avatar",
+    });
+    const tapWrap = dirContainer.querySelector("svg")?.parentElement;
+    expect(tapWrap).toBeTruthy();
+    if (tapWrap) {
+      Object.defineProperty(tapWrap, "getBoundingClientRect", {
+        configurable: true,
+        value: () => ({
+          left: 0,
+          top: 0,
+          width: 200,
+          height: 200,
+          right: 200,
+          bottom: 200,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }),
+      });
+    }
+
+    fireEvent.click(dirButton, { detail: 1, clientX: 100, clientY: 20 }); // top
+    fireEvent.click(dirButton, { detail: 1, clientX: 100, clientY: 180 }); // bottom
+    expect(onDirectionalTap).toHaveBeenCalledTimes(2);
+
+    // Reset tap window via expression switch before testing side cheek pokes.
+    rerenderDir(
+      <BotAvatar
+        shape="circle"
+        expression="happy"
+        size={200}
+        onTap={onDirectionalTap}
+        enableVibration={false}
+      />,
+    );
+    fireEvent.click(dirButton, { detail: 1, clientX: 20, clientY: 100 }); // left
+    fireEvent.click(dirButton, { detail: 1, clientX: 180, clientY: 100 }); // right
+    expect(onDirectionalTap).toHaveBeenCalledTimes(4);
+    expect(
+      dirContainer.querySelector('[data-slot="bot-avatar"]'),
+    ).toHaveAttribute("data-expression", "happy");
   });
 });
